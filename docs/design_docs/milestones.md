@@ -138,9 +138,10 @@ This document outlines the detailed development phases, milestones, and status o
 **Target Completion**: July 2026
 
 ### Objectives
-- Hardening of application security, state management immutability, and I/O performance.
+- Hardening of I/O, security, and state management.
 - Splitting large widgets into modular components.
 - Setting up unit test suites to assert search scraper reliability.
+- Resolving critical runtime animation ticker and layout bottom overflow exceptions.
 - Configuring packaging tools for release artifacts.
 
 ### Deliverables
@@ -149,4 +150,7 @@ This document outlines the detailed development phases, milestones, and status o
 - [x] Refactor controllers and state classes to use Freezed for immutability.
 - [x] Implement streamed remote downloads with size and SSRF safety validations.
 - [x] Refactor large widgets into separate, focused UI components.
+- [x] Fix metronome `SingleTickerProviderStateMixin` multiple tickers issue.
+- [x] Fix bottom layout overflows in modal bottom sheets when keyboard is displayed.
 - [ ] Design custom icons and splash screen animations.
+

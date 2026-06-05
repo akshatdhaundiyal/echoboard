@@ -73,13 +73,16 @@ class _DJMixerPageState extends ConsumerState<DJMixerPage> {
                   sound.category.toLowerCase().contains(_searchQuery.toLowerCase());
             }).toList();
 
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.7,
-              decoration: const BoxDecoration(
-                color: Color(0xFF13111C),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(
+            final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Container(
+                height: (MediaQuery.of(context).size.height * 0.7 - bottomInset).clamp(300.0, MediaQuery.of(context).size.height * 0.7),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF13111C),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: Column(
                 children: [
                   // Drag handle
                   Center(
@@ -199,6 +202,7 @@ class _DJMixerPageState extends ConsumerState<DJMixerPage> {
                           ),
                   ),
                 ],
+              ),
               ),
             );
           },

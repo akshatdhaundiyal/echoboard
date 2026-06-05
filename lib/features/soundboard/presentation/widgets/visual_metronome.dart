@@ -29,8 +29,9 @@ class _VisualMetronomeState extends State<VisualMetronome> with SingleTickerProv
   void didUpdateWidget(VisualMetronome oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.bpm != widget.bpm) {
-      _controller.dispose();
-      _initController();
+      final durationMs = (60.0 / widget.bpm * 1000).toInt();
+      _controller.duration = Duration(milliseconds: durationMs);
+      _controller.repeat(reverse: true);
     }
   }
 

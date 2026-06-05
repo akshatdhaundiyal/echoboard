@@ -107,3 +107,26 @@ flutter pub run build_runner build
 # Run build runner in watch mode (recommended for hot reload)
 flutter pub run build_runner watch
 ```
+
+---
+
+## UI/Animation State & Lifecycle Caveats
+
+### SingleTickerProviderStateMixin Ticker Reuse
+When building stateful widgets that manage animations (such as the metronome or equalizers) using `SingleTickerProviderStateMixin`, the state mixin restricts ticker allocation to exactly **one ticker** per state object lifetime.
+- **Problem**: Re-creating or re-initializing the `AnimationController` inside `didUpdateWidget` or other dynamic lifecycle methods triggers a runtime error stating that multiple tickers were created.
+- **Solution**: Dynamically update properties of the active `AnimationController` (such as `_controller.duration`) and invoke `_controller.repeat(reverse: true)` to update the animation cycle without disposing and re-allocating the controller itself:
+
+```dart
+  @override
+  void didUpdateWidget(VisualMetronome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.bpm != widget.bpm) {
+      final durationMs = (60.0 / widget.bpm * 1000).toInt();
+      _controller.duration = Duration(milliseconds: durationMs);
+      _controller.repeat(reverse: true);
+    }
+  }
+```
+If you absolutely require multiple concurrent animation controllers in the same state, mix in `TickerProviderStateMixin` instead of `SingleTickerProviderStateMixin`.
+

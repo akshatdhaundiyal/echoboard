@@ -205,10 +205,11 @@ class _SoundTileState extends ConsumerState<SoundTile> {
                 padding: EdgeInsets.only(
                   bottom: MediaQuery.of(context).viewInsets.bottom,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                     // Header handle
                     Center(
                       child: Container(
@@ -420,6 +421,7 @@ class _SoundTileState extends ConsumerState<SoundTile> {
                       ],
                     ),
                   ],
+                ),
                 ),
               );
             },

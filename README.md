@@ -7,10 +7,12 @@ A premium, cross-platform soundboard application built using Flutter. EchoBoard 
 ## Key Features
 
 - **Multi-Audio Player Pooling**: Plays overlapping sound effects, loops, and individual volume adjustments per clip. Supports *Solo Play* mode to instantly stop other sounds when a new one triggers.
+- **DJ Mixer Console**: Live mixing deck page supporting overlapping loops, real-time volume faders, playback speed adjustments (0.5x to 2.0x), Tap Tempo average calculators, and visual metronome indicators.
 - **On-Device Scraper Engine**: Queries and downloads MP3 streams directly from MyInstants.com completely client-side without relying on an external backend.
 - **Local File Imports**: Pick and rename any standard audio files (`.mp3`, etc.) from your device's native storage.
+- **Directory Auto-Synchronization**: Scans the designated application storage folder for manually copied files, automatically registering them under "Imported" with cleaned-up names.
 - **Modern Ambient Dark UI**: Premium glassmorphic cards, hover scaling transitions, and deep purple ambient neon glows.
-- **Cross-Platform Compatibility**: Optimized layouts and filesystem adapters for **Windows**, **Android**, and **iOS**.
+- **Cross-Platform Compatibility**: Optimized layouts and filesystem adapters for **Windows** (including ExcludeSemantics fixes for Windows Accessibility Tree performance), **Android**, and **iOS**.
 
 ---
 

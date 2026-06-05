@@ -1,47 +1,34 @@
+import 'dart:async';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:echoboard/features/soundboard/domain/models/sound_item.dart';
 import 'package:echoboard/features/soundboard/data/repositories/storage_service.dart';
 
 part 'soundboard_controller.g.dart';
+part 'soundboard_controller.freezed.dart';
 
-class SoundboardState {
-  final List<SoundItem> sounds;
-  final Set<String> categories;
-  final String selectedCategory;
-  final String searchQuery;
-  final bool isLoading;
-
-  SoundboardState({
-    this.sounds = const [],
-    this.categories = const {'All'},
-    this.selectedCategory = 'All',
-    this.searchQuery = '',
-    this.isLoading = false,
-  });
-
-  SoundboardState copyWith({
-    List<SoundItem>? sounds,
-    Set<String>? categories,
-    String? selectedCategory,
-    String? searchQuery,
-    bool? isLoading,
-  }) {
-    return SoundboardState(
-      sounds: sounds ?? this.sounds,
-      categories: categories ?? this.categories,
-      selectedCategory: selectedCategory ?? this.selectedCategory,
-      searchQuery: searchQuery ?? this.searchQuery,
-      isLoading: isLoading ?? this.isLoading,
-    );
-  }
+@freezed
+abstract class SoundboardState with _$SoundboardState {
+  const factory SoundboardState({
+    @Default([]) List<SoundItem> sounds,
+    @Default({'All'}) Set<String> categories,
+    @Default('All') String selectedCategory,
+    @Default('') String searchQuery,
+    @Default(false) bool isLoading,
+  }) = _SoundboardState;
 }
 
 @riverpod
 class SoundboardController extends _$SoundboardController {
+  Timer? _debounceTimer;
+
   @override
   SoundboardState build() {
+    ref.onDispose(() {
+      _debounceTimer?.cancel();
+    });
     loadSounds(isInitial: true);
-    return SoundboardState(isLoading: false);
+    return const SoundboardState();
   }
 
   StorageService get _storageService => ref.read(storageServiceProvider);
@@ -52,7 +39,7 @@ class SoundboardController extends _$SoundboardController {
       state = state.copyWith(isLoading: true);
     }
     try {
-      final sounds = await _storageService.loadSounds();
+      final sounds = await _storageService.loadSounds(syncWithDisk: isInitial);
       final cats = {'All'};
       for (final s in sounds) {
         cats.add(s.category);
@@ -79,9 +66,12 @@ class SoundboardController extends _$SoundboardController {
     state = state.copyWith(selectedCategory: category);
   }
 
-  // Set search query filter
+  // Set search query filter with 300ms debounce
   void setSearchQuery(String query) {
-    state = state.copyWith(searchQuery: query);
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      state = state.copyWith(searchQuery: query);
+    });
   }
 
   // Add a local sound file
@@ -94,14 +84,21 @@ class SoundboardController extends _$SoundboardController {
   }) async {
     state = state.copyWith(isLoading: true);
     try {
-      await _storageService.addLocalSound(
+      final newItem = await _storageService.addLocalSound(
         sourceFilePath: sourceFilePath,
         title: title,
         category: category,
         colorValue: colorValue,
         emoji: emoji,
       );
-      await loadSounds();
+      
+      final updatedSounds = [...state.sounds, newItem];
+      final updatedCats = Set<String>.from(state.categories)..add(category);
+      state = state.copyWith(
+        sounds: updatedSounds,
+        categories: updatedCats,
+        isLoading: false,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false);
       rethrow;
@@ -119,7 +116,7 @@ class SoundboardController extends _$SoundboardController {
   }) async {
     state = state.copyWith(isLoading: true);
     try {
-      await _storageService.downloadRemoteSound(
+      final newItem = await _storageService.downloadRemoteSound(
         downloadUrl: downloadUrl,
         title: title,
         category: category,
@@ -127,7 +124,14 @@ class SoundboardController extends _$SoundboardController {
         emoji: emoji,
         originalSourceUrl: originalSourceUrl,
       );
-      await loadSounds();
+      
+      final updatedSounds = [...state.sounds, newItem];
+      final updatedCats = Set<String>.from(state.categories)..add(category);
+      state = state.copyWith(
+        sounds: updatedSounds,
+        categories: updatedCats,
+        isLoading: false,
+      );
     } catch (e) {
       state = state.copyWith(isLoading: false);
       rethrow;
@@ -140,16 +144,44 @@ class SoundboardController extends _$SoundboardController {
     if (index != -1) {
       final updatedList = List<SoundItem>.from(state.sounds);
       updatedList[index] = updatedSound;
-      state = state.copyWith(sounds: updatedList);
+      
+      final cats = {'All'};
+      for (final s in updatedList) {
+        cats.add(s.category);
+      }
+      
+      final selectedCat = cats.contains(state.selectedCategory) 
+          ? state.selectedCategory 
+          : 'All';
+
+      state = state.copyWith(
+        sounds: updatedList,
+        categories: cats,
+        selectedCategory: selectedCat,
+      );
       await _storageService.saveSounds(updatedList);
-      await loadSounds(); // Reload categories
     }
   }
 
   // Delete a sound
   Future<void> deleteSound(SoundItem soundToDelete) async {
+    final updatedList = List<SoundItem>.from(state.sounds)..removeWhere((s) => s.id == soundToDelete.id);
+    
+    final cats = {'All'};
+    for (final s in updatedList) {
+      cats.add(s.category);
+    }
+    
+    final selectedCat = cats.contains(state.selectedCategory) 
+        ? state.selectedCategory 
+        : 'All';
+
+    state = state.copyWith(
+      sounds: updatedList,
+      categories: cats,
+      selectedCategory: selectedCat,
+    );
     await _storageService.deleteSound(soundToDelete);
-    await loadSounds();
   }
 }
 

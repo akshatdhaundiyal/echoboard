@@ -4,6 +4,7 @@ import 'package:echoboard/features/soundboard/domain/models/sound_item.dart';
 import 'package:echoboard/features/soundboard/presentation/controllers/audio_playback_controller.dart';
 import 'package:echoboard/features/soundboard/presentation/controllers/soundboard_controller.dart';
 import 'package:echoboard/core/widgets/glass_card.dart';
+import 'package:echoboard/core/theme/design_tokens.dart';
 
 class SoundTile extends ConsumerStatefulWidget {
   final SoundItem sound;
@@ -178,18 +179,7 @@ class _SoundTileState extends ConsumerState<SoundTile> {
     bool isLooping = widget.sound.isLooping;
     double volume = widget.sound.volume;
 
-    final beautifulColors = [
-      0xFFE57373, // Red
-      0xFFF06292, // Pink
-      0xFFBA68C8, // Purple
-      0xFF7986CB, // Indigo
-      0xFF4FC3F7, // Light Blue
-      0xFF4DB6AC, // Teal
-      0xFFAED581, // Light Green
-      0xFFFFD54F, // Amber
-      0xFFFF8A65, // Orange
-      0xFF90A4AE, // Blue Grey
-    ];
+    final beautifulColors = AppPresets.colors;
 
     showModalBottomSheet(
       context: context,
@@ -258,7 +248,10 @@ class _SoundTileState extends ConsumerState<SoundTile> {
                     TextField(
                       controller: titleController,
                       style: const TextStyle(color: Colors.white),
-                      decoration: _getInputDecoration('Sound Name', Icons.title),
+                      decoration: const InputDecoration(
+                        labelText: 'Sound Name',
+                        prefixIcon: Icon(Icons.title, color: Colors.white30, size: 20),
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -270,7 +263,9 @@ class _SoundTileState extends ConsumerState<SoundTile> {
                             controller: emojiController,
                             style: const TextStyle(color: Colors.white),
                             maxLength: 2,
-                            decoration: _getInputDecoration('Emoji', Icons.emoji_emotions_outlined).copyWith(
+                            decoration: const InputDecoration(
+                              labelText: 'Emoji',
+                              prefixIcon: Icon(Icons.emoji_emotions_outlined, color: Colors.white30, size: 20),
                               counterText: '',
                             ),
                           ),
@@ -281,7 +276,10 @@ class _SoundTileState extends ConsumerState<SoundTile> {
                           child: TextField(
                             controller: categoryController,
                             style: const TextStyle(color: Colors.white),
-                            decoration: _getInputDecoration('Category', Icons.category_outlined),
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                              prefixIcon: Icon(Icons.category_outlined, color: Colors.white30, size: 20),
+                            ),
                           ),
                         ),
                       ],
@@ -461,22 +459,4 @@ class _SoundTileState extends ConsumerState<SoundTile> {
     );
   }
 
-  InputDecoration _getInputDecoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white54, fontSize: 13),
-      prefixIcon: Icon(icon, color: Colors.white30, size: 20),
-      filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.04),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.purpleAccent, width: 1.2),
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-    );
-  }
 }

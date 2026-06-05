@@ -1,5 +1,5 @@
 name: echoboard
-description: "A new Flutter project."
+description: "A premium, cross-platform soundboard application built using Flutter with multi-audio pooling and client-side scraping engines."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -43,6 +43,7 @@ dependencies:
   html: ^0.15.6
   flutter_riverpod: ^3.3.1
   riverpod_annotation: ^4.0.2
+  freezed_annotation: ^3.0.0
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +57,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   riverpod_generator: ^4.0.3
   build_runner: ^2.15.0
+  freezed: ^3.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

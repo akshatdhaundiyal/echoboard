@@ -26,8 +26,11 @@ class MyInstantsSound {
 }
 
 class MyInstantsService {
+  final http.Client _client;
   static const String _baseUrl = 'https://www.myinstants.com';
   
+  MyInstantsService({http.Client? client}) : _client = client ?? http.Client();
+
   // Custom headers to bypass simple user-agent blocks
   final Map<String, String> _headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -42,7 +45,7 @@ class MyInstantsService {
     final searchUrl = '$_baseUrl/en/search/?name=${Uri.encodeComponent(query)}';
     
     try {
-      final response = await http.get(Uri.parse(searchUrl), headers: _headers);
+      final response = await _client.get(Uri.parse(searchUrl), headers: _headers);
       if (response.statusCode != 200) {
         throw Exception('Failed to fetch search results (Status: ${response.statusCode})');
       }
@@ -145,7 +148,7 @@ class MyInstantsService {
   // Parse a specific sound page URL to retrieve the MP3 URL and Title
   Future<MyInstantsSound?> parseSoundPage(String url) async {
     try {
-      final response = await http.get(Uri.parse(url), headers: _headers);
+      final response = await _client.get(Uri.parse(url), headers: _headers);
       if (response.statusCode != 200) {
         throw Exception('Failed to load page: status ${response.statusCode}');
       }
@@ -163,6 +166,9 @@ class MyInstantsService {
         // Fallback to page title
         final pageTitle = document.querySelector('title')?.text ?? '';
         title = pageTitle.replaceAll('Sound Button - MyInstants', '').trim();
+        if (title.endsWith('-')) {
+          title = title.substring(0, title.length - 1).trim();
+        }
       }
 
       // 2. Get direct MP3 URL

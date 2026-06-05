@@ -42,7 +42,7 @@ final class AudioPlaybackControllerProvider
 }
 
 String _$audioPlaybackControllerHash() =>
-    r'b1dd1a0b826545878c6527e5bf07ab576453165d';
+    r'9beeb5afd4bccf0c739339f65d21c993444ca83f';
 
 abstract class _$AudioPlaybackController extends $Notifier<AudioPlaybackState> {
   AudioPlaybackState build();

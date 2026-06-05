@@ -8,9 +8,9 @@ This document provides a high-level overview of the project development status, 
 
 | Metric | Value / Status | Notes |
 | :--- | :--- | :--- |
-| **Overall Progress** | **95%** | Milestones 1–8 completed, Milestone 9 planned |
-| **Architecture** | Feature-First Clean Architecture | Configured using Riverpod Generator |
-| **Code Quality** | Clean analysis, passing tests | Zero compiler errors or warnings |
+| **Overall Progress** | **97%** | Milestones 1–8 completed, Milestone 9 in progress (hardening & tests done) |
+| **Architecture** | Feature-First Clean Architecture | Configured using Riverpod Generator & Freezed |
+| **Code Quality** | Clean analysis, passing tests | Full mock parser test suite and StorageService test suite passing |
 | **Platform Target** | Windows, Android, iOS | Serverless client-side scraping & mixing |
 
 ---
@@ -69,4 +69,3 @@ gantt
 ## Immediate Next Steps
 1. Configure installer bundlers for Windows, Android, and iOS.
 2. Conduct user acceptance testing (UAT) on different screen aspect ratios.
-3. Write automated unit tests verifying the scraping parser against different variations of MyInstants HTML pages.

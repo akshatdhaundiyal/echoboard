@@ -133,16 +133,20 @@ This document outlines the detailed development phases, milestones, and status o
 
 ---
 
-## Milestone 9: Release Testing, Packaging & Deployment
-**Status**: Planned 📅  
+## Milestone 9: Code Hardening, Testing, and Release Preparation
+**Status**: In Progress 🟡  
 **Target Completion**: July 2026
 
 ### Objectives
-- Build release artifacts for target platforms.
-- Set up unit/integration test suites to assert search scraper reliability.
-- Configure packaging tools for Windows MSIX installers.
+- Hardening of application security, state management immutability, and I/O performance.
+- Splitting large widgets into modular components.
+- Setting up unit test suites to assert search scraper reliability.
+- Configuring packaging tools for release artifacts.
 
 ### Deliverables
 - [ ] Create automation script for bundle production.
-- [ ] Create unit tests asserting `MyInstantsService` parser methods against mock HTML.
+- [x] Create unit tests asserting `MyInstantsService` parser methods against mock HTML.
+- [x] Refactor controllers and state classes to use Freezed for immutability.
+- [x] Implement streamed remote downloads with size and SSRF safety validations.
+- [x] Refactor large widgets into separate, focused UI components.
 - [ ] Design custom icons and splash screen animations.

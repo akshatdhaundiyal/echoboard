@@ -44,7 +44,7 @@ final class MyInstantsSearchControllerProvider
 }
 
 String _$myInstantsSearchControllerHash() =>
-    r'0993d3c3c88b723918290e949af232a2f55d6c3d';
+    r'ffccac3220131052cc4af6a53104f4c4b9bbc54f';
 
 abstract class _$MyInstantsSearchController
     extends $Notifier<MyInstantsSearchState> {

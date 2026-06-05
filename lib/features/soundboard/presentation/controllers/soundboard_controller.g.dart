@@ -42,7 +42,7 @@ final class SoundboardControllerProvider
 }
 
 String _$soundboardControllerHash() =>
-    r'053d177d1a05e808df6460751335707d39cc321f';
+    r'529a3e3b4d69d0763c130811c06645ec24d9e68a';
 
 abstract class _$SoundboardController extends $Notifier<SoundboardState> {
   SoundboardState build();

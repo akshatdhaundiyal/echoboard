@@ -37,8 +37,17 @@ class StorageService {
     return appDir;
   }
 
-  // Load all sounds from shared preferences and sync with files on disk
-  Future<List<SoundItem>> loadSounds() async {
+  // Load all sounds from shared preferences (optionally sync with disk)
+  Future<List<SoundItem>> loadSounds({bool syncWithDisk = false}) async {
+    final loaded = await loadSoundsFromPrefs();
+    if (syncWithDisk) {
+      return _scanAndSyncLocalFiles(loaded);
+    }
+    return loaded;
+  }
+
+  // Load all sounds from shared preferences metadata only (fast, no directory scan)
+  Future<List<SoundItem>> loadSoundsFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonList = prefs.getStringList(_storageKey) ?? [];
 
@@ -71,9 +80,7 @@ class StorageService {
         debugPrint('Error parsing sound item from SharedPreferences: $e');
       }
     }
-
-    // Scan the EchoBoard folder for manually placed files and sync them
-    return _scanAndSyncLocalFiles(loaded);
+    return loaded;
   }
 
   // Scan the storage directory for any audio files that aren't registered in metadata, and register them.
@@ -187,11 +194,51 @@ class StorageService {
       emoji: emoji,
     );
 
-    final currentSounds = await loadSounds();
+    final currentSounds = await loadSoundsFromPrefs();
     currentSounds.add(newItem);
     await saveSounds(currentSounds);
 
     return newItem;
+  }
+
+  // Helper to check for private or loopback IP addresses/hosts to prevent SSRF
+  bool _isPrivateOrLoopbackHost(String host) {
+    if (host.isEmpty) return false;
+    final lowerHost = host.toLowerCase();
+    if (lowerHost == 'localhost') return true;
+    if (lowerHost == '127.0.0.1' || lowerHost == '::1' || lowerHost == '0.0.0.0') return true;
+
+    // Matches 127.x.x.x (loopback)
+    if (RegExp(r'^127\.\d+\.\d+\.\d+$').hasMatch(host)) return true;
+    // Matches 10.x.x.x (private)
+    if (RegExp(r'^10\.\d+\.\d+\.\d+$').hasMatch(host)) return true;
+    // Matches 192.168.x.x (private)
+    if (RegExp(r'^192\.168\.\d+\.\d+$').hasMatch(host)) return true;
+    // Matches 172.16.x.x to 172.31.x.x (private)
+    if (RegExp(r'^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$').hasMatch(host)) return true;
+    // Matches 169.254.x.x (link-local)
+    if (RegExp(r'^169\.254\.\d+\.\d+$').hasMatch(host)) return true;
+    // Matches IPv6 link-local fe80::/10 or unique local fc00::/7 addresses
+    if (RegExp(r'^[fF][cCdD][0-9a-fA-F]{2}:').hasMatch(host)) return true;
+    if (RegExp(r'^[fF][eE][89aAbB][0-9a-fA-F]:').hasMatch(host)) return true;
+
+    return false;
+  }
+
+  void _validateUrl(String urlString) {
+    final uri = Uri.tryParse(urlString);
+    if (uri == null) {
+      throw ArgumentError('Invalid URL format.');
+    }
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw ArgumentError('Only HTTP and HTTPS URL schemes are supported.');
+    }
+    if (uri.host.isEmpty) {
+      throw ArgumentError('URL host cannot be empty.');
+    }
+    if (_isPrivateOrLoopbackHost(uri.host)) {
+      throw ArgumentError('Downloads from local or private network addresses are restricted.');
+    }
   }
 
   // Download an MP3 from a URL and save it locally
@@ -203,27 +250,61 @@ class StorageService {
     required String emoji,
     String? originalSourceUrl,
   }) async {
+    _validateUrl(downloadUrl);
+    if (originalSourceUrl != null) {
+      _validateUrl(originalSourceUrl);
+    }
+
     final storageDir = await _getStorageDirectory();
     final String uniqueId = _uuid.v4();
     // Default to .mp3 extension
     final String destFileName = '$uniqueId.mp3';
     final String destPath = '${storageDir.path}${Platform.pathSeparator}$destFileName';
 
-    // Set User-Agent to mimic a browser request (crucial for MyInstants)
-    final response = await http.get(
-      Uri.parse(downloadUrl),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-    );
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', Uri.parse(downloadUrl));
+      request.headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-    if (response.statusCode != 200) {
-      throw Exception('Failed to download audio file (Status Code: ${response.statusCode})');
+      final streamedResponse = await client.send(request);
+
+      if (streamedResponse.statusCode != 200) {
+        throw Exception('Failed to download audio file (Status Code: ${streamedResponse.statusCode})');
+      }
+
+      // Validate Content-Type
+      final contentType = streamedResponse.headers['content-type'] ?? '';
+      if (contentType.isNotEmpty &&
+          !contentType.startsWith('audio/') &&
+          !contentType.startsWith('application/octet-stream')) {
+        throw Exception('Invalid Content-Type: $contentType. Must be an audio file.');
+      }
+
+      // Validate Content-Length header if present
+      final contentLength = streamedResponse.contentLength;
+      const int maxLimit = 50 * 1024 * 1024; // 50MB
+      if (contentLength != null && contentLength > maxLimit) {
+        throw Exception('File size exceeds the 50MB limit.');
+      }
+
+      // Read bytes chunk-by-chunk and count to enforce the 50MB limit dynamically
+      final List<int> bytes = [];
+      int downloadedBytes = 0;
+
+      await for (final chunk in streamedResponse.stream) {
+        downloadedBytes += chunk.length;
+        if (downloadedBytes > maxLimit) {
+          throw Exception('File size limit of 50MB exceeded during transfer.');
+        }
+        bytes.addAll(chunk);
+      }
+
+      // Save file
+      final File destFile = File(destPath);
+      await destFile.writeAsBytes(bytes);
+    } finally {
+      client.close();
     }
-
-    // Save file
-    final File destFile = File(destPath);
-    await destFile.writeAsBytes(response.bodyBytes);
 
     final newItem = SoundItem(
       id: uniqueId,
@@ -235,7 +316,7 @@ class StorageService {
       emoji: emoji,
     );
 
-    final currentSounds = await loadSounds();
+    final currentSounds = await loadSoundsFromPrefs();
     currentSounds.add(newItem);
     await saveSounds(currentSounds);
 
@@ -244,7 +325,7 @@ class StorageService {
 
   // Delete a sound item and its associated physical file
   Future<void> deleteSound(SoundItem item) async {
-    final currentSounds = await loadSounds();
+    final currentSounds = await loadSoundsFromPrefs();
     currentSounds.removeWhere((s) => s.id == item.id);
     await saveSounds(currentSounds);
 
@@ -257,7 +338,7 @@ class StorageService {
 
   // Clear all sounds (e.g. for factory reset)
   Future<void> clearAll() async {
-    final currentSounds = await loadSounds();
+    final currentSounds = await loadSoundsFromPrefs();
     for (var sound in currentSounds) {
       final file = File(sound.filePath);
       if (await file.exists()) {

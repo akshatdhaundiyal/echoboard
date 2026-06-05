@@ -1,28 +1,18 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:echoboard/features/soundboard/domain/models/sound_item.dart';
 
 part 'audio_playback_controller.g.dart';
+part 'audio_playback_controller.freezed.dart';
 
-class AudioPlaybackState {
-  final Set<String> activeSoundIds;
-  final bool isSoloMode;
-
-  AudioPlaybackState({
-    this.activeSoundIds = const {},
-    this.isSoloMode = false,
-  });
-
-  AudioPlaybackState copyWith({
-    Set<String>? activeSoundIds,
-    bool? isSoloMode,
-  }) {
-    return AudioPlaybackState(
-      activeSoundIds: activeSoundIds ?? this.activeSoundIds,
-      isSoloMode: isSoloMode ?? this.isSoloMode,
-    );
-  }
+@freezed
+abstract class AudioPlaybackState with _$AudioPlaybackState {
+  const factory AudioPlaybackState({
+    @Default({}) Set<String> activeSoundIds,
+    @Default(false) bool isSoloMode,
+  }) = _AudioPlaybackState;
 }
 
 @riverpod
@@ -38,7 +28,7 @@ class AudioPlaybackController extends _$AudioPlaybackController {
       }
       _players.clear();
     });
-    return AudioPlaybackState();
+    return const AudioPlaybackState();
   }
 
   // Toggle Solo mode
@@ -93,6 +83,7 @@ class AudioPlaybackController extends _$AudioPlaybackController {
     } catch (e) {
       debugPrint('Error playing sound $soundId: $e');
       _removeActiveSound(soundId);
+      rethrow;
     }
   }
 

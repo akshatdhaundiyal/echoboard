@@ -1,37 +1,22 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:echoboard/features/soundboard/data/repositories/myinstants_service.dart';
 import 'package:echoboard/features/soundboard/presentation/controllers/soundboard_controller.dart';
+import 'package:echoboard/core/theme/design_tokens.dart';
 
 part 'myinstants_search_controller.g.dart';
+part 'myinstants_search_controller.freezed.dart';
 
-class MyInstantsSearchState {
-  final List<MyInstantsSound> results;
-  final bool isSearching;
-  final String? currentlyPreviewingUrl;
-  final Map<String, bool> downloadingUrls; // mp3Url -> isDownloading
-
-  MyInstantsSearchState({
-    this.results = const [],
-    this.isSearching = false,
-    this.currentlyPreviewingUrl,
-    this.downloadingUrls = const {},
-  });
-
-  MyInstantsSearchState copyWith({
-    List<MyInstantsSound>? results,
-    bool? isSearching,
+@freezed
+abstract class MyInstantsSearchState with _$MyInstantsSearchState {
+  const factory MyInstantsSearchState({
+    @Default([]) List<MyInstantsSound> results,
+    @Default(false) bool isSearching,
     String? currentlyPreviewingUrl,
-    Map<String, bool>? downloadingUrls,
-  }) {
-    return MyInstantsSearchState(
-      results: results ?? this.results,
-      isSearching: isSearching ?? this.isSearching,
-      currentlyPreviewingUrl: currentlyPreviewingUrl, // Nullable override
-      downloadingUrls: downloadingUrls ?? this.downloadingUrls,
-    );
-  }
+    @Default({}) Map<String, bool> downloadingUrls, // mp3Url -> isDownloading
+  }) = _MyInstantsSearchState;
 }
 
 @riverpod
@@ -51,7 +36,7 @@ class MyInstantsSearchController extends _$MyInstantsSearchController {
       _previewPlayer.dispose();
     });
 
-    return MyInstantsSearchState();
+    return const MyInstantsSearchState();
   }
 
   MyInstantsService get _myInstantsService => ref.read(myInstantsServiceProvider);
@@ -116,15 +101,8 @@ class MyInstantsSearchController extends _$MyInstantsSearchController {
     try {
       final soundboard = ref.read(soundboardControllerProvider.notifier);
       
-      // Calculate a color/emoji based on sound title length / hash
-      final colorPreset = [
-        0xFFE57373, 0xFFF06292, 0xFFBA68C8, 0xFF7986CB, 0xFF4FC3F7,
-        0xFF4DB6AC, 0xFFAED581, 0xFFFFD54F, 0xFFFF8A65, 0xFF90A4AE
-      ];
-      final emojiPreset = ['🔊', '😂', '🔥', '🎉', '😱', '👀', '🤡', '🎮', '🎵', '💀', '💥', '🤖'];
-      
-      final color = colorPreset[sound.title.length % colorPreset.length];
-      final emoji = emojiPreset[sound.title.hashCode % emojiPreset.length];
+      final color = AppPresets.colors[sound.title.length % AppPresets.colors.length];
+      final emoji = AppPresets.emojis[sound.title.hashCode % AppPresets.emojis.length];
 
       await soundboard.downloadRemoteSound(
         downloadUrl: sound.mp3Url,
